@@ -116,7 +116,7 @@ function docEnhance(r, on, cleanup) {
   }
   on(tip.querySelector('.tx'), 'click', hide);
   on(document, 'click', function (e) { if (!tip.hidden && !tip.contains(e.target) && e.target !== cur && !(cur && cur.contains(e.target))) { tip.hidden = true; if (cur) cur.setAttribute('aria-expanded', 'false'); cur = null; } });
-  on(document, 'keydown', function (e) { if (e.key === 'Escape' && !tip.hidden) hide(); });
+  on(document, 'keydown', function (e) { if (e.key === 'Escape' && !tip.hidden) { e.preventDefault(); hide(); } });
   on(window, 'scroll', function () { if (!tip.hidden && window.innerWidth > 600) { tip.hidden = true; if (cur) cur.setAttribute('aria-expanded', 'false'); cur = null; } }, { passive: true });
   /* 1. tap-a-term definitions: first mention per page */
   var scopes = [].slice.call(main.querySelectorAll('.glance, .keys, details > .body'));
@@ -190,13 +190,14 @@ function build(){ov=document.createElement('div');ov.className='dmodal';ov.setAt
 ov.innerHTML='<div class="dm-back"></div><div class="dm-box"><div class="dm-bar"><span class="dm-t"></span><a class="dm-full" target="_blank" rel="noopener">Open full page</a><button class="dm-x" type="button" aria-label="Close">&times;</button></div><div class="dm-load" aria-hidden="true"><i></i></div><iframe class="dm-fr" title="Medicine details"></iframe></div>';
 document.body.appendChild(ov);fr=ov.querySelector('iframe');ttl=ov.querySelector('.dm-t');full=ov.querySelector('.dm-full');
 ov.querySelector('.dm-back').addEventListener('click',close);ov.querySelector('.dm-x').addEventListener('click',close);
-fr.addEventListener('load',function(){if(fr.src==='about:blank'||!ov.classList.contains('on'))return;ov.classList.add('ready');try{var t=fr.contentDocument.querySelector('h1');if(t)ttl.textContent=t.textContent;full.href=fr.contentWindow.location.pathname}catch(e){}});
+fr.addEventListener('load',function(){if(fr.src==='about:blank'||!ov.classList.contains('on'))return;ov.classList.add('ready');try{var t=fr.contentDocument.querySelector('h1');if(t)ttl.textContent=t.textContent;full.href=fr.contentWindow.location.pathname;fr.contentWindow.addEventListener('keydown',onEscape)}catch(e){}});
 ov.addEventListener('keydown',function(e){if(e.key==='Tab'){var f=[].slice.call(ov.querySelectorAll('button,a[href]')).filter(function(x){return x.offsetParent});if(!f.length)return;var a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
 }
 function open(u,from){if(!ov)build();last=from||document.activeElement;ov.classList.remove('ready');ttl.textContent='';full.href=u;fr.src=u+(u.indexOf('?')<0?'?':'&')+'embed=1';ov.hidden=false;void ov.offsetWidth;ov.classList.add('on');de.classList.add('dm-lock');ov.querySelector('.dm-x').focus();
 var s=u.replace(/^.*\//,'').replace('.html','');if(history.replaceState)history.replaceState(null,'','#'+s)}
 function close(){if(!ov||ov.hidden)return;ov.classList.remove('on');de.classList.remove('dm-lock');var d=mq.matches?0:260;setTimeout(function(){if(!ov.classList.contains('on')){ov.hidden=true;fr.src='about:blank'}},d);if(history.replaceState)history.replaceState(null,'',location.pathname+location.search);if(last&&last.focus)last.focus()}
-addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+function onEscape(e){if(e.key==='Escape'&&!e.defaultPrevented)close()}
+addEventListener('keydown',onEscape);
 addEventListener('message',function(e){if(e.origin===location.origin&&e.data==='doc-close')close()});
 document.addEventListener('click',function(e){if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;var a=e.target.closest('a[href^="medicines/"]');if(!a)return;e.preventDefault();open(a.getAttribute('href'),a)});
 var m=location.hash.match(/^#([a-z-]+)$/);if(m&&document.querySelector('a[href="medicines/'+m[1]+'.html"]'))open('medicines/'+m[1]+'.html');
