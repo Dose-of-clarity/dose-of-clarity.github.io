@@ -1,10 +1,24 @@
+/* shared helpers: saved store + copy-to-clipboard */
+window.docSaved=(function(){var KEY='doc-saved',subs=[];
+function read(){try{var a=JSON.parse(localStorage.getItem(KEY)||'[]');return a.filter(function(x){return typeof x==='string'})}catch(e){return[]}}
+function write(a){try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}subs.forEach(function(f){try{f(a)}catch(e){}})}
+return{all:read,has:function(s){return read().indexOf(s)>-1},toggle:function(s){var a=read(),i=a.indexOf(s);if(i>-1)a.splice(i,1);else a.push(s);write(a);return a.indexOf(s)>-1},sub:function(f){subs.push(f)}}})();
+function docSlug(u){return (u||'').split('#')[0].split('?')[0].replace(/^.*\//,'').replace('.html','')}
+function docCopy(u,btn){var url;try{url=new URL(u,location.href).href}catch(e){url=u}
+function done(){var t=btn.textContent;btn.textContent='Copied';btn.classList.add('ok');setTimeout(function(){btn.textContent=t;btn.classList.remove('ok')},1600)}
+function fb(){var ta=document.createElement('textarea');ta.value=url;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){btn.textContent='Copy failed'}ta.remove()}
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(done,fb)}else fb()}
+
 (function(){
 var bar=document.getElementById('prog');
 if(bar){addEventListener('scroll',function(){var h=document.documentElement;bar.style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+'%'},{passive:true})}
 var q=document.getElementById('q');
 if(q){var cards=[].slice.call(document.querySelectorAll('.card')),chips=[].slice.call(document.querySelectorAll('.chip')),cat='all',empty=document.getElementById('empty');
-function f(){var v=q.value.trim().toLowerCase(),n=0;cards.forEach(function(c){var ok=(cat==='all'||c.dataset.cat===cat)&&(!v||c.dataset.s.indexOf(v)>-1);c.style.display=ok?'':'none';if(ok)n++});empty.style.display=n?'none':'block'}
+var saved=window.docSaved,savedChip=null,chipsBox=document.querySelector('.chips');
+if(saved&&chipsBox){savedChip=document.createElement('button');savedChip.className='chip savedchip';savedChip.dataset.cat='__saved';savedChip.setAttribute('aria-pressed','false');savedChip.textContent='\u2605 Saved';savedChip.hidden=saved.all().length===0;chipsBox.appendChild(savedChip);chips.push(savedChip)}
+function f(){var v=q.value.trim().toLowerCase(),n=0;cards.forEach(function(c){var inCat=cat==='all'?true:(cat==='__saved'?saved.has(docSlug(c.getAttribute('href'))):c.dataset.cat===cat);var ok=inCat&&(!v||c.dataset.s.indexOf(v)>-1);c.style.display=ok?'':'none';if(ok)n++});empty.style.display=n?'none':'block'}
 q.addEventListener('input',f);chips.forEach(function(b){b.addEventListener('click',function(){cat=b.dataset.cat;chips.forEach(function(x){x.setAttribute('aria-pressed',x===b)});f()})});
+if(saved)saved.sub(function(a){if(savedChip)savedChip.hidden=a.length===0;if(a.length===0&&cat==='__saved'){cat='all';chips.forEach(function(x){x.setAttribute('aria-pressed',x.dataset.cat==='all')})}f()});
 addEventListener('keydown',function(e){if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus()}})}
 var det=[].slice.call(document.querySelectorAll('details'));
 var ex=document.getElementById('expand');
@@ -187,9 +201,10 @@ var mq=matchMedia('(prefers-reduced-motion: reduce)');
 if(!document.querySelector('a[href^="medicines/"]'))return;
 var ov,fr,ttl,full,last;
 function build(){ov=document.createElement('div');ov.className='dmodal';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Medicine details');ov.hidden=true;
-ov.innerHTML='<div class="dm-back"></div><div class="dm-box"><div class="dm-bar"><span class="dm-t"></span><a class="dm-full" target="_blank" rel="noopener">Open full page</a><button class="dm-x" type="button" aria-label="Close">&times;</button></div><div class="dm-load" aria-hidden="true"><i></i></div><iframe class="dm-fr" title="Medicine details"></iframe></div>';
+ov.innerHTML='<div class="dm-back"></div><div class="dm-box"><div class="dm-bar"><span class="dm-t"></span><button class="dm-copy" type="button">Copy link</button><a class="dm-full" target="_blank" rel="noopener">Open full page</a><button class="dm-x" type="button" aria-label="Close">&times;</button></div><div class="dm-load" aria-hidden="true"><i></i></div><iframe class="dm-fr" title="Medicine details"></iframe></div>';
 document.body.appendChild(ov);fr=ov.querySelector('iframe');ttl=ov.querySelector('.dm-t');full=ov.querySelector('.dm-full');
 ov.querySelector('.dm-back').addEventListener('click',close);ov.querySelector('.dm-x').addEventListener('click',close);
+var cpy=ov.querySelector('.dm-copy');cpy.addEventListener('click',function(){docCopy(full.href,cpy)});
 fr.addEventListener('load',function(){if(fr.src==='about:blank'||!ov.classList.contains('on'))return;ov.classList.add('ready');try{var t=fr.contentDocument.querySelector('h1');if(t)ttl.textContent=t.textContent;full.href=fr.contentWindow.location.pathname;fr.contentWindow.addEventListener('keydown',onEscape)}catch(e){}});
 ov.addEventListener('keydown',function(e){if(e.key==='Tab'){var f=[].slice.call(ov.querySelectorAll('button,a[href]')).filter(function(x){return x.offsetParent});if(!f.length)return;var a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
 }
@@ -202,3 +217,47 @@ addEventListener('message',function(e){if(e.origin===location.origin&&e.data==='
 document.addEventListener('click',function(e){if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;var a=e.target.closest('a[href^="medicines/"]');if(!a)return;e.preventDefault();open(a.getAttribute('href'),a)});
 var m=location.hash.match(/^#([a-z-]+)$/);if(m&&document.querySelector('a[href="medicines/'+m[1]+'.html"]'))open('medicines/'+m[1]+'.html');
 })();
+
+/* save medicines: star on each card */
+(function(){var saved=window.docSaved;if(!saved)return;var cards=[].slice.call(document.querySelectorAll('.card'));if(!cards.length)return;
+function paint(b,on){b.setAttribute('aria-pressed',on);b.textContent=on?'\u2605':'\u2606';b.setAttribute('aria-label',(on?'Remove ':'Save ')+b.dataset.name+(on?' from saved':' to saved'));b.title=b.getAttribute('aria-label')}
+cards.forEach(function(c){var s=docSlug(c.getAttribute('href')),nm=c.querySelector('strong')?c.querySelector('strong').textContent.trim():s;
+var b=document.createElement('button');b.type='button';b.className='cstar';b.dataset.name=nm;b.dataset.slug=s;paint(b,saved.has(s));
+b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();paint(b,saved.toggle(s))});c.appendChild(b)});
+saved.sub(function(){cards.forEach(function(c){var b=c.querySelector('.cstar');if(b)paint(b,saved.has(b.dataset.slug))})})})();
+
+/* recently viewed (opt-in; off by default, stored only on this device) */
+(function(){var KEY='doc-recent',ON='doc-recent-on';
+function read(){try{var a=JSON.parse(localStorage.getItem(KEY)||'[]');return a.filter(function(x){return x&&x.s&&x.n})}catch(e){return[]}}
+function write(a){try{localStorage.setItem(KEY,JSON.stringify(a.slice(0,6)))}catch(e){}}
+function enabled(){try{return localStorage.getItem(ON)==='1'}catch(e){return false}}
+function setOn(v){try{if(v){localStorage.setItem(ON,'1')}else{localStorage.removeItem(ON);localStorage.removeItem(KEY)}}catch(e){}}
+function record(s,n){if(!enabled()||!s)return;var a=read().filter(function(x){return x.s!==s});a.unshift({s:s,n:n});write(a)}
+var m=location.pathname.match(/\/medicines\/([a-z0-9-]+)\.html/);
+if(m&&!/[?&]embed=1/.test(location.search)){var h=document.querySelector('h1');record(m[1],h?h.textContent.trim():m[1]);return}
+var grid=document.getElementById('grid');if(!grid)return;
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="medicines/"]');if(!a)return;var nm=a.querySelector('strong')?a.querySelector('strong').textContent.trim():(a.textContent||'').trim();record(docSlug(a.getAttribute('href')),nm);setTimeout(render,60)});
+var tools=document.querySelector('.tools'),count=document.getElementById('count');
+var box=document.createElement('div');box.className='recent';box.hidden=true;
+var tog=document.createElement('button');tog.type='button';tog.className='rtoggle';
+function paintTog(){var on=enabled();tog.textContent='Recently viewed: '+(on?'on':'off');tog.setAttribute('aria-pressed',on);tog.title=on?'Turn off and erase the list on this device':'Remember recently viewed medicines on this device. Nothing is sent anywhere.'}
+tog.addEventListener('click',function(){setOn(!enabled());paintTog();render()});
+function render(){var a=enabled()?read():[];box.innerHTML='';if(!a.length){box.hidden=true;return}box.hidden=false;
+var lab=document.createElement('span');lab.className='rlab';lab.textContent='Recently viewed:';box.appendChild(lab);
+a.forEach(function(x){var l=document.createElement('a');l.className='chip rchip';l.href='medicines/'+x.s+'.html';l.textContent=x.n;box.appendChild(l)});
+var cl=document.createElement('button');cl.type='button';cl.className='rclear';cl.textContent='Clear';cl.addEventListener('click',function(){write([]);render()});box.appendChild(cl)}
+paintTog();render();
+if(count)count.after(tog);else if(tools)tools.prepend(tog);
+if(tools)tools.parentNode.insertBefore(box,tools);else grid.parentNode.insertBefore(box,grid)})();
+
+/* medicine page tools: copy link + print (print expands all sections first) */
+(function(){if(!document.querySelector('.dhero'))return;
+var ex=document.getElementById('expand'),bar=ex?ex.closest('.bar'):null;
+var box=document.createElement('span');box.className='pagetools';
+var cp=document.createElement('button');cp.type='button';cp.className='link';cp.textContent='Copy link';cp.addEventListener('click',function(){docCopy(location.pathname,cp)});
+var pr=document.createElement('button');pr.type='button';pr.className='link';pr.textContent='Print page';pr.addEventListener('click',function(){window.print()});
+box.appendChild(cp);box.appendChild(pr);
+if(bar)bar.appendChild(box);else{var w=document.querySelector('.dhero .wrap');if(w)w.appendChild(box)}
+var closed=[];
+addEventListener('beforeprint',function(){closed=[].slice.call(document.querySelectorAll('details:not([open])'));closed.forEach(function(d){d.open=true})});
+addEventListener('afterprint',function(){closed.forEach(function(d){d.open=false});closed=[]})})();
