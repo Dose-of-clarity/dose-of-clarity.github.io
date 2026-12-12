@@ -49,8 +49,8 @@ a{color:var(--teal)}a:hover{color:var(--teal2)}
 .card strong{display:block;font-size:18px;line-height:1.25}
 .card span{display:block;color:var(--mut);font-size:14px;line-height:1.4;margin-top:2px}
 .card em{font-style:normal;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--teal);display:block;margin-top:6px}
-.card:after{content:"→";position:absolute;right:18px;top:50%;transform:translate(-6px,-50%);opacity:0;color:var(--teal);transition:.2s;font-size:20px}
-.card:hover:after{opacity:1;transform:translate(0,-50%)}
+.card:after{content:"→";position:absolute;right:18px;top:62px;transform:translateX(-6px);opacity:0;color:var(--teal);transition:.2s;font-size:20px}
+.card:hover:after{opacity:1;transform:translateX(0)}
 .empty{display:none;padding:40px;text-align:center;color:var(--mut);background:#fff;border:1px dashed var(--line);border-radius:var(--r)}
 .note{background:var(--warn);border:1px solid var(--warnl);border-radius:var(--r);padding:16px 20px;margin:36px 0 0;font-size:15px}
 /* drug page */
@@ -149,7 +149,7 @@ figure{margin:18px 0 4px}figure img{width:100%;height:auto;display:block;border-
 .card .cmeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .card .cmeta em{margin:0}
 .card .cmeta small{margin-left:auto;font-size:12px;color:var(--mut)}
-.card:after{opacity:.55;top:20px;transform:none;right:18px}
+.card:after{opacity:.55;top:62px;transform:none;right:18px}
 .card:hover:after{opacity:1}
 .card .dtag{margin:0}
 @media(max-width:600px){.hero2{padding:40px 0 44px}.sechead h2{font-size:30px}.card .cmeta small{margin-left:0}}
@@ -445,4 +445,53 @@ html[data-theme=dark] .dm-box,html[data-theme=dark] .dm-fr{background:#0e1b2a}
 .top nav{width:100%;display:flex;gap:16px;flex-wrap:wrap}
 .top nav a{margin-left:0;font-size:14px;padding:4px 0}
 .top nav .themebtn{margin-left:0}
+}
+
+/* reserve a right gutter on cards so text never runs under the star/arrow controls */
+.card>div{padding-right:52px}
+
+/* saved medicines */
+.cstar{position:absolute;top:8px;right:8px;z-index:2;background:transparent;border:0;color:var(--mut);font-size:19px;line-height:1;cursor:pointer;padding:10px;border-radius:10px;min-width:44px;min-height:44px}
+.cstar:hover{color:var(--teal)}
+.cstar:focus-visible{outline:3px solid #8fdcdc;outline-offset:2px}
+.cstar[aria-pressed=true]{color:#d98e04}
+html[data-theme=dark] .cstar[aria-pressed=true]{color:#ffd873}
+
+/* recently viewed */
+.recent{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.recent .rlab{font-size:13px;color:var(--mut);font-weight:600}
+.rchip{text-decoration:none;display:inline-flex;align-items:center}
+.rclear{background:none;border:0;color:var(--mut);font:500 12px inherit;font-family:inherit;cursor:pointer;text-decoration:underline;padding:6px}
+.rclear:hover{color:var(--teal)}
+.rtoggle{background:none;border:0;color:var(--mut);font:500 12px inherit;font-family:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:2px;padding:6px 8px;min-height:44px}
+.rtoggle:hover{color:var(--teal)}
+.rtoggle[aria-pressed=true]{color:var(--teal)}
+
+/* popup copy button */
+.dm-copy{background:none;border:0;color:#fff;font:600 13px inherit;font-family:inherit;cursor:pointer;padding:6px 10px;border-radius:8px;white-space:nowrap}
+.dm-copy:hover{text-decoration:underline}
+.dm-copy.ok{color:#9fe8b5}
+
+/* medicine page tools */
+.pagetools{margin-left:14px;display:inline-flex;gap:14px;align-items:center;white-space:nowrap}
+html.embed .pagetools{display:none}
+
+/* print: content only, all sections opened by beforeprint */
+@media print{
+  .top,.toc,.mtoc,.totop,footer,#prog,.skip,.dmodal,.pagetools,#expand,.pager,.seg{display:none!important}
+  body{background:#fff;color:#000}
+  .dhero{background:#fff!important;color:#000;padding:0 0 12px}
+  .dhero .pill{border-color:#999;color:#000}
+  .layout{display:block}
+  .pan{display:block!important;margin-bottom:8px}
+  .glance{margin-top:16px}
+  .dg,.rv,.fig,figure{opacity:1!important;transform:none!important}
+  .dhero .crumb a,.dhero .sub{color:#000}
+  .node .tag{display:none}
+  details{border:0}
+  .fact,.keys li,.callout,.pan{box-shadow:none}
+  a{color:#000}
+  .refs a:after{content:" (" attr(href) ")";font-size:11px;color:#444;word-break:break-all}
+  .fact,.keys li,.callout,.pan,.dbanner,.node,.dash{background:#fff!important;color:#000!important;border-color:#999!important}
+  .fact b,.fact span,.pan b,.dbanner b,.dgf strong,.dgh h3{color:#000!important}
 }
